@@ -1,0 +1,12 @@
+{
+    "rewrites": [
+        {
+            "source": "/rpc",
+            "destination": "https://node.testnet.casper.network/rpc"
+        },
+        {
+            "source": "/(.*)",
+            "destination": "/index.html"
+        }
+    ]
+}
