@@ -1,0 +1,24 @@
+.idea
+.vscode
+/target
+proxy_builder/target/
+Cargo.lock
+.backend*
+.builder*
+/wasm
+./Account_1_secret_key.pem
+.env
+
+
+(base) hatim@Hatims-MacBook-Air liquid_staking % cargo run --bin liquid_staking_cli -- deploy
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.49s
+     Running `target/debug/liquid_staking_cli deploy`
+💁  INFO : Found wasm under "/Users/hatim/Projects/Casper/liquid_staking/wasm/LiquidStaking.wasm".
+💁  INFO : Deploying "LiquidStaking".
+🙄  WAIT : Waiting 10 for V1(TransactionV1Hash(4f1ff73d30b7ff441f1e932f1f5ed040f81def69dddeff3703ee9393a5f98d07)).
+🙄  WAIT : Waiting 10 for V1(TransactionV1Hash(4f1ff73d30b7ff441f1e932f1f5ed040f81def69dddeff3703ee9393a5f98d07)).
+💁  INFO : Transaction "4f1ff73d30b7ff441f1e932f1f5ed040f81def69dddeff3703ee9393a5f98d07" successfully executed.
+🔗  LINK : https://testnet.cspr.live/transaction/4f1ff73d30b7ff441f1e932f1f5ed040f81def69dddeff3703ee9393a5f98d07
+💁  INFO : Contract "contract-package-f0db0ac381a38cf11c630884d4e2cfd42136a74abc0720cb2f1fd43ee2e1d8b3" deployed.
+💁  INFO : Command executed successfully
+(base) hatim@Hatims-MacBook-Air liquid_staking % 

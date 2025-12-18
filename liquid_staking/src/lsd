@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: MIT
+// Example Odra contract for liquid staking — conceptual only.
+// Based on Casper/Odra–style design. You must adapt to actual Casper VM/types.
+
+use odra::types::{Address, U512};
+use odra::contract_env::caller;
+use odra::contract_env::transfer_from;
+use odra::contract_env::transfer_to;
+use odra::contract_env::emit_event;
+
+#[odra::module]
+pub struct LiquidStaking {
+    /// Underlying staking token (e.g. CSPR) — the contract stakes this behind the scenes.
+    staked_token: Address,
+
+    /// Total amount staked (in token units)
+    total_staked: U512,
+
+    /// Total supply of liquid-staking derivative tokens (LST)
+    total_shares: U512,
+
+    /// Mapping: user → shares (i.e. derivative LST balance)
+    shares: odra::collections::Mapping<Address, U512>,
+}
+
+#[odra::event]
+pub struct StakeEvent {
+    staker: Address,
+    amount: U512,
+    shares_minted: U512,
+}
+
+#[odra::event]
+pub struct UnstakeEvent {
+    staker: Address,
+    shares_burned: U512,
+    amount_returned: U512,
+}
+
+impl LiquidStaking {
+    #[odra(init)]
+    pub fn constructor(token_address: Address) -> Self {
+        Self {
+            staked_token: token_address,
+            total_staked: U512::zero(),
+            total_shares: U512::zero(),
+            shares: odra::collections::Mapping::new(),
+        }
+    }
+
+    /// Stake underlying token to receive LST shares.
+    pub fn stake(&mut self, amount: U512) {
+        assert!(amount > U512::zero(), "Cannot stake zero");
+        let caller = caller();
+
+        // transfer staked tokens from user to this contract
+        transfer_from(&caller, &odra::contract_env::self_address(), &self.staked_token, amount);
+
+        let shares_to_mint = if self.total_shares.is_zero() || self.total_staked.is_zero() {
+            // first staker (or pool empty) — 1:1 mapping
+            amount
+        } else {
+            // proportional minting based on share of pool
+            amount * self.total_shares / self.total_staked
+        };
+
+        self.total_staked += amount;
+        self.total_shares += shares_to_mint;
+
+        let prev = self.shares.get(&caller).unwrap_or_else(U512::zero);
+        self.shares.insert(&caller, &(prev + shares_to_mint));
+
+        emit_event(&StakeEvent {
+            staker: caller,
+            amount,
+            shares_minted: shares_to_mint,
+        });
+    }
+
+    /// Burn LST shares and return underlying token + accrued rewards proportionally.
+    pub fn unstake(&mut self, share_amount: U512) {
+        assert!(share_amount > U512::zero(), "Cannot unstake zero");
+        let caller = caller();
+        let user_shares = self.shares.get(&caller).unwrap_or_else(U512::zero);
+        assert!(user_shares >= share_amount, "Insufficient share balance");
+
+        // compute underlying token amount to return
+        let amount_to_return = share_amount * self.total_staked / self.total_shares;
+
+        self.total_shares -= share_amount;
+        self.total_staked -= amount_to_return;
+
+        // burn user shares
+        self.shares.insert(&caller, &(user_shares - share_amount));
+
+        // transfer underlying token back to user
+        transfer_to(&caller, &self.staked_token, amount_to_return);
+
+        emit_event(&UnstakeEvent {
+            staker: caller,
+            shares_burned: share_amount,
+            amount_returned: amount_to_return,
+        });
+    }
+
+    /// Get how many LST shares a user has
+    pub fn balance_of(&self, user: Address) -> U512 {
+        self.shares.get(&user).unwrap_or_else(U512::zero)
+    }
+
+    /// Get total underlying tokens staked
+    pub fn total_staked(&self) -> U512 {
+        self.total_staked
+    }
+
+    /// Get total LST shares supply
+    pub fn total_shares(&self) -> U512 {
+        self.total_shares
+    }
+}
