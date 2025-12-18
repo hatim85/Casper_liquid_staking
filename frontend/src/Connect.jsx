@@ -1,9 +1,8 @@
 import { getProvider } from "./casper-wallet";
 
 const Connect = (props) => {
-    const provider = getProvider();
-
     const connectToWallet = () => {
+        const provider = getProvider();
         if (!provider) {
             alert("Casper Wallet extension is not installed!");
             return;
@@ -26,6 +25,7 @@ const Connect = (props) => {
     };
 
     const disconnect = () => {
+        const provider = getProvider();
         if (!provider) return;
 
         provider.disconnectFromSite().then(disconnected => {
